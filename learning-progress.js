@@ -23,8 +23,10 @@
     let checked = [];
     let legacySteps = [];
     let error = null;
+    let raw;
+    let invalid = false;
     try {
-      const raw = getStorage().getItem(KEY);
+      raw = getStorage().getItem(KEY);
       if (raw !== null) {
         try {
           if (typeof raw !== 'string' || raw.length > 4096) throw new Error('Invalid data');
@@ -51,15 +53,22 @@
             checked = KEYS.filter(key => data.checked.includes(key));
             legacySteps = data.legacySteps.slice().sort((a, b) => a - b);
           }
-        } catch (_) { error = 'invalid'; }
+        } catch (_) { error = 'invalid'; invalid = true; }
       }
     } catch (_) { error = 'read'; }
 
     function snapshot() { return {save, checked: checked.slice(), legacySteps: legacySteps.slice(), error}; }
-    function persist() {
+    function persist(reset = false) {
       const data = save ? {version: 2, save, checked, legacySteps} : {version: 2, save};
       try {
-        getStorage().setItem(KEY, JSON.stringify(data));
+        const storage = getStorage();
+        // Avoid overwriting another tab or unreadable data with a stale snapshot.
+        if (storage.getItem(KEY) !== raw) { error = 'changed'; return; }
+        if (invalid && !reset) { error = 'invalid'; return; }
+        const next = JSON.stringify(data);
+        storage.setItem(KEY, next);
+        raw = next;
+        invalid = false;
         error = null;
       } catch (_) { error = 'write'; }
     }
@@ -82,7 +91,7 @@
       reset() {
         checked = [];
         legacySteps = [];
-        persist();
+        persist(true);
         return snapshot();
       }
     });
