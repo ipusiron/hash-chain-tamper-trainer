@@ -106,3 +106,28 @@ test('Invalid operations and mutations of snapshots cannot modify checks or thei
   assert.throws(() => learning.SECTIONS[0].push('bad'),TypeError);
   assert.equal(storage.data.size,0);
 });
+
+test('A stale tab cannot replace newer progress by editing, turning off saving or resetting', () => {
+  const storage = memory(), old = learning.create(() => storage);
+  learning.create(() => storage).setChecked('s2-aim', true);
+  assert.equal(old.setChecked('s1-aim', true).error, 'changed');
+  assert.equal(old.setSaving(false).error, 'changed');
+  assert.equal(old.reset().error, 'changed');
+  assert.deepEqual(stored(storage).checked, ['s2-aim']);
+});
+test('An unreadable first snapshot cannot replace progress when reads recover', () => {
+  const storage = memory({[learning.KEY]: 'unknown'});
+  const read = storage.getItem;
+  storage.getItem = () => { throw new Error('blocked'); };
+  const store = learning.create(() => storage);
+  storage.getItem = read;
+  assert.equal(store.setChecked('s2-aim', true).error, 'changed');
+  assert.equal(read(learning.KEY), 'unknown');
+});
+test('Malformed data survives edits until an explicit reset', () => {
+  const storage = memory({[learning.KEY]: '{'}), store = learning.create(() => storage);
+  assert.equal(store.setChecked('s1-aim', true).error, 'invalid');
+  assert.equal(storage.getItem(learning.KEY), '{');
+  assert.equal(store.reset().error, null);
+  assert.deepEqual(stored(storage).checked, []);
+});

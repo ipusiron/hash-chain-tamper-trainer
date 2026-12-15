@@ -1994,7 +1994,7 @@
     $('learning-reset').disabled = count === 0 && current.legacySteps.length === 0;
     $('learning-legacy').hidden = current.legacySteps.length === 0;
     $('learning-legacy').textContent = current.legacySteps.length ? t('learning.legacy', {steps:current.legacySteps.join(', ')}) : '';
-    $('learning-save-status').textContent = t(current.save ? 'learning.savingOn' : 'learning.savingOff');
+    $('learning-save-status').textContent = current.error ? '' : t(current.save ? 'learning.savingOn' : 'learning.savingOff');
     setText($('learning-message'), learningNotice ? t(learningNotice) : '');
     $('learning-reset-question').textContent = t('learning.question', {n:count}) +
       (current.legacySteps.length ? ' ' + t('learning.clearLegacy') : '');
@@ -2035,7 +2035,7 @@
   $('learning-reset-apply').addEventListener('click', () => {
     learning.reset();
     $('learning-reset-confirm').hidden = true;
-    learningNotice = 'learning.cleared';
+    learningNotice = learning.snapshot().error ? '' : 'learning.cleared';
     renderUnderstanding();
     $('learning-settings-heading').focus();
   });
